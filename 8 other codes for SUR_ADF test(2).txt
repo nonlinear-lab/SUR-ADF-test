@@ -1,0 +1,66 @@
+* data set
+* cd "C:/My Documents/My Project Folder" 
+cd "C:/Users/User/Desktop/Fumitaka/1. current research/00000a energy/1. uncertainty/analysis_STATA"
+import excel "0. data set.xlsx", firstrow
+tsset year
+summarize rec1 rec2
+regress rec1 rec2
+
+generate time = _n
+matrix mout=J(4,6,.)
+
+local variables rec gdp fdi to
+
+local k=0
+
+foreach vn of local variables {
+
+local ++k
+
+capture drop y1 y1_L y1_D y1_DL
+capture drop y2 y2_L y2_D y2_DL
+capture drop y3 y3_L y3_D y3_DL
+capture drop y4 y4_L y4_D y4_DL
+capture drop y5 y5_L y5_D y5_DL
+capture drop y6 y6_L y6_D y6_DL
+
+generate y1=`vn'1
+generate y1_L=L.y1
+generate y1_D=D.y1
+generate y1_DL=L.y1_D
+
+generate y2=`vn'2
+generate y2_L=L.y2
+generate y2_D=D.y2
+generate y2_DL=L.y2_D
+
+generate y3=`vn'3
+generate y3_L=L.y3
+generate y3_D=D.y3
+generate y3_DL=L.y3_D
+
+generate y4=`vn'4
+generate y4_L=L.y4
+generate y4_D=D.y4
+generate y4_DL=L.y4_D
+
+generate y5=`vn'5
+generate y5_L=L.y5
+generate y5_D=D.y5
+generate y5_DL=L.y5_D
+
+generate y6=`vn'6
+generate y6_L=L.y6
+generate y6_D=D.y6
+generate y6_DL=L.y6_D
+
+sureg (y1_D y1_L y1_DL time)(y2_D y2_L y2_DL time)(y3_D y3_L y3_DL time)(y4_D y4_L y4_DL time)(y5_D y5_L y5_DL time)(y6_D y6_L y6_DL time) 
+
+matrix mout[`k',1]=_b[y1_D:y1_L]/_se[y1_D:y1_L]
+matrix mout[`k',2]=_b[y2_D:y2_L]/_se[y2_D:y2_L]
+matrix mout[`k',3]=_b[y3_D:y3_L]/_se[y3_D:y3_L]
+matrix mout[`k',4]=_b[y4_D:y4_L]/_se[y4_D:y4_L]
+matrix mout[`k',5]=_b[y5_D:y5_L]/_se[y5_D:y5_L]
+matrix mout[`k',6]=_b[y6_D:y6_L]/_se[y6_D:y6_L]
+}
+matrix list mout

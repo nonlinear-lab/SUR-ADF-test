@@ -1,0 +1,33 @@
+* data set
+* cd "C:/My Documents/My Project Folder" 
+cd "C:/Users/User/Desktop/Fumitaka/1. current research/00000a energy/1. uncertainty/analysis_STATA"
+import excel "0. data set.xlsx", firstrow
+tsset year
+summarize rec1 rec2
+regress rec1 rec2
+
+generate time = _n
+matrix mout=J(4,6,.)
+
+local variables rec gdp fdi to
+
+local k=0
+
+foreach vn of local variables {
+
+local ++k
+
+forvalues i=1/6 {
+
+capture drop y y_L y_D y_DL
+
+generate y=`vn'`i'
+generate y_L=L.y
+generate y_D=D.y
+generate y_DL=L.y_D
+
+quietly regress y_D y_L y_DL time
+matrix mout[`k',`i']=_b[y_L]/_se[y_L]
+}
+}
+matrix list mout

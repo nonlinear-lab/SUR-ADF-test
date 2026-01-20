@@ -1,0 +1,254 @@
+@ ==============================================================@
+@ OxGauss program for ADF		        @ 
+@ ============================================================= @
+@ Input:      		y: Tx1 vector of time series        	@
+@ Output:    		ADF statistics	@
+@ Subprogram: 		none					@
+@ Lag length:		1					@
+@ ==============================================================@
+
+closeall;
+
+output file=adf_out(a).txt reset;
+
+@ =====data input================================================@
+
+load data[35,54]=data1.txt;
+
+rr=rows(data);
+cc=cols(data);
+
+@ =====ADF data preparation================================================	@
+
+mout=zeros(6,4);
+
+np=1;
+do while np<=4;
+
+/*
+np=4 number of variable; 
+np==1 rec;
+np==2 gdp;
+np==3 fdi;
+np==4 top;
+*/
+
+nc=1;
+do while nc<=6;
+/*
+nc=6 number of country; 
+nc==1 indonesia
+nc==2 malaysia;
+nc==3 philippines;
+nc==4 singapore;
+nc==5 thailand;
+nc==6 vietanm;   
+*/
+    
+if np==1;
+y0=data[1:rr, (nc-1)*9+1];
+endif;
+if np==2;
+y0=data[1:rr, (nc-1)*9+7];
+endif;
+if np==3;
+y0=data[1:rr, (nc-1)*9+8];
+endif;
+if np==4;
+y0=data[1:rr, (nc-1)*9+9];
+endif;
+
+@ =====ADF estimation ============================================ @
+LL=1;
+y=y0;
+n=rows(y);
+dy=y[2:n]-y[1:n-1];
+const=ones(n,1);
+tt=seqa(1,1,n);
+x=const[LL+2:n]~tt[LL+2:n]~y[LL+1:n-1]~dy[LL:n-2]; 
+y=dy[LL+1:n-1];
+invx=inv(x'x);
+beta=invx*x'y;
+e=y-x*beta;
+ee=e'e;
+rss=(e'e)/(rows(y)-cols(x));
+sd=sqrt(diag(rss*invx));
+t=beta./sd;
+adf=t[3,1];  
+LK=-(rows(y)/2)*(1+ln(3.141593*2)+ln(e'e/rows(y)));
+akaike=-2*(LK/rows(y))+2*(cols(x)/rows(y));
+mout[nc,np]=adf;
+"adf=" adf;
+
+nc=nc+1;
+endo;
+
+np=np+1;
+endo;
+
+"results=" mout;
+
+@ =====SURADF : data preparation ================================================	@
+rrr=(rr-2);
+
+np=1;
+do while np<=4;
+
+tnc=6;
+@tnc is total number of country=6@
+
+yy=zeros(tnc*rrr, 1);
+xx=zeros(tnc*rrr,tnc*4);
+
+nc=1;
+do while nc<=6;
+
+if np==1;
+y0=data[1:rr, (nc-1)*9+1];
+endif;
+if np==2;
+y0=data[1:rr, (nc-1)*9+7];
+endif;
+if np==3;
+y0=data[1:rr, (nc-1)*9+8];
+endif;
+if np==4;
+y0=data[1:rr, (nc-1)*9+9];
+endif;
+
+j=1;
+do while j<=rrr;
+
+y=y0;
+n=rows(y);
+dy=y[2:n]-y[1:n-1];
+const=ones(n,1);
+tt=seqa(1,1,n);
+x=const[LL+2:n]~tt[LL+2:n]~y[LL+1:n-1]~dy[LL:n-2];   
+y=dy[LL+1:n-1];
+
+yy[j+rrr*(nc-1)]=y[j];
+xx[j+rrr*(nc-1),1+4*(nc-1)]=x[j,1];
+xx[j+rrr*(nc-1),2+4*(nc-1)]=x[j,2];
+xx[j+rrr*(nc-1),3+4*(nc-1)]=x[j,3];
+xx[j+rrr*(nc-1),4+4*(nc-1)]=x[j,4];
+
+j=j+1;
+endo;
+
+nc=nc+1;
+endo;
+
+@ =====ADF under SURADF framework: calculation ================================================	@
+
+ncc=tnc;
+
+eee2=zeros(rrr*ncc,ncc);
+eee5=zeros(rrr,ncc);
+eee3=zeros(rrr*cc,1);
+eee3_1=zeros(rrr,1);
+eee3_2=zeros(rrr,1);
+eee3_3=zeros(rrr,1);
+eee3_4=zeros(rrr,1);
+eee3_5=zeros(rrr,1);
+eee3_6=zeros(rrr,1);
+beta3_1=zeros(4,1);
+beta3_2=zeros(4,1);
+beta3_3=zeros(4,1);
+beta3_4=zeros(4,1);
+beta3_5=zeros(4,1);
+beta3_6=zeros(4,1);
+sd3_1=zeros(4,1);
+sd3_2=zeros(4,1);
+sd3_3=zeros(4,1);
+sd3_4=zeros(4,1);
+sd3_5=zeros(4,1);
+sd3_6=zeros(4,1);
+
+invxx=inv(xx'xx);
+beta3=invxx*xx'yy;
+eee3=yy-xx*beta3;
+
+eee2[1:rrr,1]=eee3[1:rrr];
+eee2[1:rrr,2]=eee3[rrr+1:rrr*2];
+eee2[1:rrr,3]=eee3[rrr*2+1:rrr*3];
+eee2[1:rrr,4]=eee3[rrr*3+1:rrr*4];
+eee2[1:rrr,5]=eee3[rrr*4+1:rrr*5];
+eee2[1:rrr,6]=eee3[rrr*5+1:rrr*6];
+
+/* The residual covariance matrix could be estimated by the sum-of-square cross-product (SSCP) dividing
+by number of observation with degree of freedom correction. SSCP/(n-k)
+The degree of freedom adjustment is conditioning variable, including mean adjustment terms.
+In this case, numner of mean adjustment is 2 (nn-2=nnn) */
+
+rss5=eee2'eee2/(rrr);
+ccc=rss5.*.eye(rrr);
+ccc=inv(ccc);
+beta6=inv(xx'ccc*xx)*(xx'ccc*yy);
+eee6=yy-xx*beta6;
+invxxc=inv(xx'ccc*xx);
+
+beta3_1[1:4]=beta6[1:4];
+beta3_2[1:4]=beta6[5:8];
+beta3_3[1:4]=beta6[9:12];
+beta3_4[1:4]=beta6[13:16];
+beta3_5[1:4]=beta6[17:20];
+beta3_6[1:4]=beta6[21:24];
+
+eee3_1[1:rrr]=eee6[1:rrr];
+eee3_2[1:rrr]=eee6[rrr+1:rrr*2];
+eee3_3[1:rrr]=eee6[rrr*2+1:rrr*3];
+eee3_4[1:rrr]=eee6[rrr*3+1:rrr*4];
+eee3_5[1:rrr]=eee6[rrr*4+1:rrr*5];
+eee3_6[1:rrr]=eee6[rrr*5+1:rrr*6];
+
+"================================";
+"==SUR_ADF test (system estimation)==";
+"================================";
+
+rss3_1=(eee3_1'eee3_1)/(rrr-4);
+sd3_1a=sqrt(diag(invxxc));
+sd3_1[1:4]=sd3_1a[1:4];
+t3_1=beta3_1./sd3_1;
+adf3_1=t3_1[3,1];
+"adf3_1=" adf3_1;
+
+rss3_2=(eee3_2'eee3_2)/(rrr-4);
+sd3_2a=sqrt(diag(invxxc));
+sd3_2[1:4]=sd3_2a[5:8];
+t3_2=beta3_2./sd3_2;
+adf3_2=t3_2[3,1];
+"adf3_2=" adf3_2;
+
+rss3_3=(eee3_3'eee3_3)/(rrr-4);
+sd3_3a=sqrt(diag(invxxc));
+sd3_3[1:4]=sd3_3a[9:12];
+t3_3=beta3_3./sd3_3;
+adf3_3=t3_3[3,1];
+"adf3_3=" adf3_3;
+
+rss3_4=(eee3_4'eee3_4)/(rrr-4);
+sd3_4a=sqrt(diag(invxxc));
+sd3_4[1:4]=sd3_4a[13:16];
+t3_4=beta3_4./sd3_4;
+adf3_4=t3_4[3,1];
+"adf3_4=" adf3_4;
+
+rss3_5=(eee3_5'eee3_5)/(rrr-4);
+sd3_5a=sqrt(diag(invxxc));
+sd3_5[1:4]=sd3_5a[17:20];
+t3_5=beta3_5./sd3_5;
+adf3_5=t3_5[3,1];
+"adf3_5=" adf3_5;
+
+rss3_6=(eee3_6'eee3_6)/(rrr-4);
+sd3_6a=sqrt(diag(invxxc));
+sd3_6[1:4]=sd3_6a[21:24];
+t3_6=beta3_6./sd3_6;
+adf3_6=t3_6[3,1];
+"adf3_6=" adf3_6;
+
+np=np+1;
+endo;
+
+@ =====End of calculation================================================	@

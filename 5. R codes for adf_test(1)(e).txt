@@ -1,0 +1,73 @@
+#setwd("C:/R")
+#setwd("C:/Users/user/Desktop/Fumitaka/R")
+setwd("C:/Users/User/Desktop/Fumitaka/1. current research/00000a energy/1. uncertainty/anaysis_R")
+data1<-read.csv("Data_UNC1.csv",header=FALSE)
+library(dplyr)
+library(stats)
+library(tidyverse)
+
+mout<-matrix(NA_real_, nrow=4,ncol=6)
+
+for (i in 1:6) {
+ds1<-(i-1)*35+1
+de1<-(i-1)*35+35
+
+# level data
+rec1<-ts(data1[ds1:de1,1],start=1990,end=2024,frequency = 1)
+gdp1<-ts(data1[ds1:de1,7],start=1990,end=2024,frequency = 1)
+fdi1<-ts(data1[ds1:de1,8],start=1990,end=2024,frequency = 1)
+top1<-ts(data1[ds1:de1,9],start=1990,end=2024,frequency = 1)
+
+# lagged data
+rec_L1<-stats::lag(rec1,k=-1)
+gdp_L1<-stats::lag(gdp1,k=-1)
+fdi_L1<-stats::lag(fdi1,k=-1)
+top_L1<-stats::lag(top1,k=-1)
+
+# difference
+rec_D1<-diff(rec1)
+gdp_D1<-diff(gdp1)
+fdi_D1<-diff(fdi1)
+top_D1<-diff(top1)
+
+#lagged difference
+rec_DL1<-stats::lag(rec_D1,k=-1)
+gdp_DL1<-stats::lag(gdp_D1,k=-1)
+fdi_DL1<-stats::lag(fdi_D1,k=-1)
+top_DL1<-stats::lag(top_D1,k=-1)
+
+#rec
+rec11<-cbind(rec1,rec_L1,rec_D1,rec_DL1)
+dat1<-na.omit(cbind(rec_D1,rec_L1,rec_DL1))
+dat1<-as.data.frame(dat1)
+dat1$trend<-1:nrow(dat1) 
+adf11<-lm(rec_D1~rec_L1+rec_DL1+trend,data=dat1)
+s1<-summary(adf11) 
+mout[1,i]=s1$coefficients[2,"t value"]
+#gdp
+gdp11<-cbind(gdp1,gdp_L1,gdp_D1,gdp_DL1)
+dat2<-na.omit(cbind(gdp_D1,gdp_L1,gdp_DL1))
+dat2<-as.data.frame(dat2)
+dat2$trend<-1:nrow(dat2) 
+adf12<-lm(gdp_D1~gdp_L1+gdp_DL1+trend,data=dat2)
+s2<-summary(adf12) 
+mout[2,i]=s2$coefficients[2,"t value"]
+#fdi
+fdi11<-cbind(fdi1,fdi_L1,fdi_D1,fdi_DL1)
+dat3<-na.omit(cbind(fdi_D1,fdi_L1,fdi_DL1))
+dat3<-as.data.frame(dat3)
+dat3$trend<-1:nrow(dat3) 
+adf13<-lm(fdi_D1~fdi_L1+fdi_DL1+trend,data=dat3)
+s3<-summary(adf13) 
+mout[3,i]=s3$coefficients[2,"t value"]
+#top
+top11<-cbind(top1,top_L1,top_D1,top_DL1)
+dat4<-na.omit(cbind(top_D1,top_L1,top_DL1))
+dat4<-as.data.frame(dat4)
+dat4$trend<-1:nrow(dat4) 
+adf14<-lm(top_D1~top_L1+top_DL1+trend,data=dat4)
+s4<-summary(adf14) 
+mout[4,i]=s4$coefficients[2,"t value"]
+}
+print(mout)
+

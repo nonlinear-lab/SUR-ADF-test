@@ -1,0 +1,97 @@
+setwd("C:/R")
+data1<-read.csv("Data_UNC1.csv",header=FALSE)
+library(dplyr)
+library(stats)
+library(tidyverse)
+library(systemfit)
+
+mout1<-matrix(NA_real_, nrow=4,ncol=6)
+mout2<-matrix(NA_real_, nrow=4,ncol=6)
+
+for (i in 1:4) {
+
+if (i==1) {
+p=1
+}
+if (i==2) {
+p=7
+}
+if (i==3) {
+p=8
+}
+if (i==4) {
+p=9
+}
+
+# level data
+rec1<-ts(data1[1:35,p],start=1990,end=2024,frequency = 1)
+rec2<-ts(data1[36:70,p],start=1990,end=2024,frequency = 1)
+rec3<-ts(data1[71:105,p],start=1990,end=2024,frequency = 1)
+rec4<-ts(data1[106:140,p],start=1990,end=2024,frequency = 1)
+rec5<-ts(data1[140:175,p],start=1990,end=2024,frequency = 1)
+rec6<-ts(data1[176:210,p],start=1990,end=2024,frequency = 1)
+
+# lagged data
+rec_L1<-stats::lag(rec1,k=-1)
+rec_L2<-stats::lag(rec2,k=-1)
+rec_L3<-stats::lag(rec3,k=-1)
+rec_L4<-stats::lag(rec4,k=-1)
+rec_L5<-stats::lag(rec5,k=-1)
+rec_L6<-stats::lag(rec6,k=-1)
+
+# difference
+rec_D1<-diff(rec1)
+rec_D2<-diff(rec2)
+rec_D3<-diff(rec3)
+rec_D4<-diff(rec4)
+rec_D5<-diff(rec5)
+rec_D6<-diff(rec6)
+
+#lagged difference
+rec_DL1<-stats::lag(rec_D1,k=-1)
+rec_DL2<-stats::lag(rec_D2,k=-1)
+rec_DL3<-stats::lag(rec_D3,k=-1)
+rec_DL4<-stats::lag(rec_D4,k=-1)
+rec_DL5<-stats::lag(rec_D5,k=-1)
+rec_DL6<-stats::lag(rec_D6,k=-1)
+
+dat1<-cbind(rec1,rec_L1,rec_D1,rec_DL1,
+		rec2,rec_L2,rec_D2,rec_DL2,
+		rec3,rec_L3,rec_D3,rec_DL3,
+		rec4,rec_L4,rec_D4,rec_DL4,
+		rec5,rec_L5,rec_D5,rec_DL5,
+		rec6,rec_L6,rec_D6,rec_DL6)
+
+dat1<-na.omit(dat1)
+dat1<-as.data.frame(dat1)
+dat1$trend<-1:nrow(dat1) 
+
+eq1<-rec_D1~rec_L1+rec_DL1+trend
+eq2<-rec_D2~rec_L2+rec_DL2+trend
+eq3<-rec_D3~rec_L3+rec_DL3+trend
+eq4<-rec_D4~rec_L4+rec_DL4+trend
+eq5<-rec_D5~rec_L5+rec_DL5+trend
+eq6<-rec_D6~rec_L6+rec_DL6+trend
+eq_sys<-list(eq1,eq2,eq3,eq4,eq5,eq6)
+
+adf<-systemfit(formula=eq_sys, method="OLS",data=dat1)
+s1=summary(adf)
+coef_s1<-s1$coefficients
+mout1[i,1]=coef_s1[2,3]
+mout1[i,2]=coef_s1[6,3]
+mout1[i,3]=coef_s1[10,3]
+mout1[i,4]=coef_s1[14,3]
+mout1[i,5]=coef_s1[18,3]
+mout1[i,6]=coef_s1[22,3]
+sur_adf<-systemfit(formula=eq_sys, method="SUR",data=dat1)
+s2=summary(sur_adf)
+coef_s2<-s2$coefficients
+mout2[i,1]=coef_s2[2,3]
+mout2[i,2]=coef_s2[6,3]
+mout2[i,3]=coef_s2[10,3]
+mout2[i,4]=coef_s2[14,3]
+mout2[i,5]=coef_s2[18,3]
+mout2[i,6]=coef_s2[22,3]
+}
+print(mout1)
+print(mout2)
